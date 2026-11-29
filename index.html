@@ -149,12 +149,17 @@
           appTsx: "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/src/App.tsx",
           indexCss: "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/src/index.css",
           mainTsx: "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/src/main.tsx",
-          classesJs: "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/public/eagler/classes.js"
+          classesJs: "https://raw.githubusercontent.com/JessePinkman27/eaglercraft-1.12.2/main/web/js/classes.js"
         };
 
         var ASSETS_EPK_URLS = [
-          "https://cdn.jsdelivr.net/gh/helloCCPD/Minecraft-1.12.2@main/public/eagler/assets.epk",
-          "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/public/eagler/assets.epk"
+          "https://raw.githubusercontent.com/JessePinkman27/eaglercraft-1.12.2/main/web/js/assets.epk"
+        ];
+
+        var LOCALES_URI = "https://raw.githubusercontent.com/JessePinkman27/eaglercraft-1.12.2/main/web/js/lang/";
+
+        var DEFAULT_RELAYS = [
+          { addr: "wss://relay.shhnowisnottheti.me/", comment: "ayunami relay #1", primary: true }
         ];
 
         var titleEl = document.getElementById("launcher_title");
@@ -394,11 +399,11 @@
         }
 
         function patchUmd(jsText) {
-          var umd = "(function(root,module){if(typeof define==='function'&&define.amd){define(['exports'],function(exports){module(root,exports);});}else if(typeof exports==='object'&&exports!==null&&typeof exports.nodeName!=='string'){module(global,exports);}else{module(root,root);}}";
-          if (jsText.indexOf(umd) !== -1) {
-            return jsText.replace(umd, "(function(root,module){module(root,root);}");
-          }
-          return jsText;
+          var patched = jsText.replace(
+            /\(function\s*\(\s*root\s*,\s*module\s*\)\s*\{[\s\S]{0,400}?else\s*\{\s*module\(\s*root\s*,\s*root\s*\)\s*;\s*\}\s*\}/,
+            "(function(root,module){module(root,root);}"
+          );
+          return patched.replace(/\n?\/\/# sourceMappingURL=[^\r\n]*/g, "");
         }
 
         function executeScriptFromBlob(blobUrl) {
@@ -429,9 +434,14 @@
 
           try {
             window.eaglercraftXOpts = {
+              demoMode: false,
               container: repoOpts.container,
               worldsDB: repoOpts.worldsDB,
-              assetsURI: assetsBlobUrl
+              assetsURI: assetsBlobUrl,
+              localesURI: LOCALES_URI,
+              relays: DEFAULT_RELAYS,
+              logInvalidCerts: true,
+              crashOnUncaughtExceptions: true
             };
             if (showBootMenu) {
               window.eaglercraftXOpts.showBootMenuOnLaunch = true;
@@ -501,13 +511,13 @@
             ]);
 
             var engineLoaded = 0;
-            var engineTotal = 14318365;
+            var engineTotal = 59611724;
             var assetsLoaded = 0;
-            var assetsTotal = 12858395;
+            var assetsTotal = 14565900;
 
             function updateDownloadBar() {
               var totalLoaded = engineLoaded + assetsLoaded;
-              var totalBytes = engineTotal + assetsTotal;
+              var totalBytes = Math.max(engineTotal, engineLoaded) + Math.max(assetsTotal, assetsLoaded);
               var pct = 5 + (totalLoaded / totalBytes) * 90;
               var mbDone = (totalLoaded / (1024 * 1024)).toFixed(1);
               var mbAll = (totalBytes / (1024 * 1024)).toFixed(1);
@@ -517,12 +527,12 @@
             var [classesBuf, assetsBuf] = await Promise.all([
               fetchWithProgress(REPO_LINKS.classesJs, function (l, t) {
                 engineLoaded = l;
-                if (t > 0) engineTotal = t;
+                if (t > engineTotal || t > l) engineTotal = Math.max(t, l);
                 updateDownloadBar();
               }),
               fetchWithProgress(ASSETS_EPK_URLS, function (l, t) {
                 assetsLoaded = l;
-                if (t > 0) assetsTotal = t;
+                if (t > assetsTotal || t > l) assetsTotal = Math.max(t, l);
                 updateDownloadBar();
               })
             ]);
