@@ -4,14 +4,568 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0" />
     <title>Eaglercraft 1.12.2</title>
-    <meta name="description" content="Full Minecraft 1.12.2 port from Eaglercraft-Fan/E-Craft." />
+    <meta name="description" content="Full Minecraft 1.12.2 port pulling code from helloCCPD/Minecraft-1.12.2 in a single HTML file." />
     <meta property="og:title" content="Eaglercraft 1.12.2" />
-    <meta property="og:description" content="Full Minecraft 1.12.2 port from Eaglercraft-Fan/E-Craft." />
+    <meta property="og:description" content="Full Minecraft 1.12.2 port pulling code from helloCCPD/Minecraft-1.12.2 in a single HTML file." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background-color: #000000;
+        color: #ffffff;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      main {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        background-color: #000000;
+        user-select: none;
+      }
+      #game_frame {
+        width: 100%;
+        height: 100%;
+        background-color: #000000;
+      }
+      #launch_overlay {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #121212;
+        padding: 1.5rem;
+      }
+      .launcher-card {
+        width: 100%;
+        max-width: 28rem;
+        text-align: center;
+      }
+      .launcher-title {
+        margin: 0;
+        font-size: 1.5rem;
+        line-height: 2rem;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+      }
+      .launcher-status {
+        margin: 0.5rem 0 0;
+        color: #d4d4d4;
+        font-size: 0.9375rem;
+        line-height: 1.5rem;
+      }
+      .launcher-error {
+        margin: 0.5rem 0 0;
+        color: #f87171;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+      }
+      .progress-track {
+        margin-top: 1.5rem;
+        width: 100%;
+        height: 1rem;
+        border: 2px solid #ffffff;
+        padding: 2px;
+        background-color: #000000;
+      }
+      .progress-fill {
+        width: 0%;
+        height: 100%;
+        background-color: #737373;
+        transition: width 75ms linear;
+      }
+      .launcher-actions {
+        margin-top: 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+      }
+      .btn-primary {
+        padding: 0.625rem 1.25rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #ffffff;
+        background-color: #404040;
+        border: none;
+        border-radius: 0.25rem;
+        cursor: pointer;
+      }
+      .btn-primary:hover:not(:disabled) { background-color: #525252; }
+      .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+      .btn-secondary {
+        padding: 0.625rem 1rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #e5e5e5;
+        background-color: #262626;
+        border: none;
+        border-radius: 0.25rem;
+        cursor: pointer;
+      }
+      .btn-secondary:hover:not(:disabled) { background-color: #404040; }
+      .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+    </style>
   </head>
-  <body class="bg-black text-white m-0 p-0 overflow-hidden">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body>
+    <main>
+      <div id="game_frame" data-testid="game-frame"></div>
+      <section id="launch_overlay" aria-label="Eaglercraft 1.12.2 Launcher">
+        <div class="launcher-card">
+          <div>
+            <h1 id="launcher_title" class="launcher-title">Eaglercraft 1.12.2</h1>
+            <p id="launch_status" class="launcher-status">Connecting to GitHub source...</p>
+          </div>
+          <div id="launch_progress_track" class="progress-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+            <div id="launch_progress_fill" class="progress-fill"></div>
+          </div>
+          <div class="launcher-actions">
+            <button id="launch_now_btn" type="button" class="btn-primary" disabled>Launch Now</button>
+            <button id="boot_menu_btn" type="button" class="btn-secondary" disabled>Boot Menu</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="text/javascript">
+      "use strict";
+      (function () {
+        var REPO_LINKS = {
+          indexHtml: "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/index.html",
+          gitignore: "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/.gitignore",
+          metadata: "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/metadata.json",
+          packageJson: "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/package.json",
+          tsconfig: "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/tsconfig.json",
+          viteConfig: "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/vite.config.ts",
+          envExample: "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/.env.example",
+          configTest: "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/src/eagler/config.test.ts",
+          configTs: "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/src/eagler/config.ts",
+          appTsx: "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/src/App.tsx",
+          indexCss: "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/src/index.css",
+          mainTsx: "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/src/main.tsx",
+          classesJs: "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/public/eagler/classes.js"
+        };
+
+        var ASSETS_EPK_URLS = [
+          "https://cdn.jsdelivr.net/gh/helloCCPD/Minecraft-1.12.2@main/public/eagler/assets.epk",
+          "https://raw.githubusercontent.com/helloCCPD/Minecraft-1.12.2/refs/heads/main/public/eagler/assets.epk"
+        ];
+
+        var titleEl = document.getElementById("launcher_title");
+        var statusEl = document.getElementById("launch_status");
+        var trackEl = document.getElementById("launch_progress_track");
+        var fillEl = document.getElementById("launch_progress_fill");
+        var launchBtn = document.getElementById("launch_now_btn");
+        var bootBtn = document.getElementById("boot_menu_btn");
+
+        var readyToLaunch = false;
+        var started = false;
+        var runtimeError = null;
+        var classesBlobUrl = null;
+        var assetsBlobUrl = null;
+        var repoOpts = { container: "game_frame", worldsDB: "worlds" };
+
+        window.addEventListener("error", function (ev) {
+          if (!runtimeError && ev && ev.message) {
+            runtimeError = ev.message;
+          }
+        });
+
+        window.addEventListener("unhandledrejection", function (ev) {
+          var reason = ev && ev.reason;
+          var msg = reason && (reason.message || String(reason));
+          if (msg && /pointer\s*lock/i.test(msg)) {
+            ev.preventDefault();
+          }
+        });
+
+        function focusGameSurface() {
+          try {
+            if (typeof window.focus === "function") {
+              window.focus();
+            }
+          } catch (_) {}
+          var gameFrame = document.getElementById("game_frame");
+          var canvas = gameFrame ? gameFrame.querySelector("canvas") : null;
+          if (canvas) {
+            if (canvas.tabIndex < 0) {
+              canvas.tabIndex = 0;
+              canvas.style.outline = "none";
+            }
+            if (document.activeElement !== canvas && typeof canvas.focus === "function") {
+              try {
+                canvas.focus({ preventScroll: true });
+              } catch (_) {
+                try { canvas.focus(); } catch (__) {}
+              }
+            }
+          }
+        }
+
+        (function observeGameCanvas() {
+          var gameFrame = document.getElementById("game_frame");
+          if (!gameFrame || typeof MutationObserver === "undefined") return;
+          var obs = new MutationObserver(function () {
+            var canvas = gameFrame.querySelector("canvas");
+            if (canvas && canvas.tabIndex < 0) {
+              canvas.tabIndex = 0;
+              canvas.style.outline = "none";
+              focusGameSurface();
+            }
+          });
+          obs.observe(gameFrame, { childList: true, subtree: true });
+        })();
+
+        (function installPointerLockGuard() {
+          var proto = typeof Element !== "undefined" ? Element.prototype : null;
+          if (!proto) return;
+
+          var pendingLockEl = null;
+          var inUserGesture = false;
+
+          function hasUserActivation() {
+            if (inUserGesture) return true;
+            if (typeof navigator !== "undefined" && navigator.userActivation) {
+              return Boolean(navigator.userActivation.isActive);
+            }
+            return false;
+          }
+
+          var origExit = typeof Document !== "undefined" && Document.prototype && Document.prototype.exitPointerLock;
+          if (typeof origExit === "function") {
+            Document.prototype.exitPointerLock = function () {
+              pendingLockEl = null;
+              try {
+                return origExit.apply(this, arguments);
+              } catch (_) {
+                return undefined;
+              }
+            };
+          }
+
+          ["requestPointerLock", "webkitRequestPointerLock", "mozRequestPointerLock"].forEach(function (methodName) {
+            var orig = proto[methodName];
+            if (typeof orig !== "function") return;
+
+            proto[methodName] = function () {
+              var target = this;
+              var args = arguments;
+
+              if (!hasUserActivation()) {
+                pendingLockEl = target;
+                return Promise.resolve();
+              }
+
+              pendingLockEl = null;
+              try {
+                var result = orig.apply(target, args);
+                if (result && typeof result.catch === "function") {
+                  return result.catch(function () {
+                    pendingLockEl = target;
+                  });
+                }
+                return result;
+              } catch (_) {
+                pendingLockEl = target;
+                return Promise.resolve();
+              }
+            };
+          });
+
+          function onPointerGesture(ev) {
+            inUserGesture = true;
+            window.setTimeout(function () {
+              inUserGesture = false;
+            }, 0);
+
+            var gameFrame = document.getElementById("game_frame");
+            var overlay = document.getElementById("launch_overlay");
+            if (!overlay && (!gameFrame || gameFrame.contains(ev.target))) {
+              focusGameSurface();
+            }
+
+            if (pendingLockEl && pendingLockEl.isConnected && document.pointerLockElement !== pendingLockEl) {
+              var target = pendingLockEl;
+              pendingLockEl = null;
+              if (!gameFrame || gameFrame.contains(ev.target)) {
+                try {
+                  var res = target.requestPointerLock();
+                  if (res && typeof res.catch === "function") {
+                    res.catch(function () {});
+                  }
+                } catch (_) {}
+              }
+            }
+          }
+
+          ["pointerdown", "mousedown", "click"].forEach(function (evtName) {
+            document.addEventListener(evtName, onPointerGesture, true);
+          });
+
+          document.addEventListener("pointerlockchange", function () {
+            if (document.pointerLockElement) {
+              focusGameSurface();
+            }
+          });
+        })();
+
+        function setProgress(percent, message) {
+          var p = Math.max(0, Math.min(100, Math.round(percent)));
+          if (trackEl) trackEl.setAttribute("aria-valuenow", String(p));
+          if (fillEl) fillEl.style.width = p + "%";
+          if (statusEl && message) {
+            statusEl.className = "launcher-status";
+            statusEl.removeAttribute("role");
+            statusEl.textContent = message;
+          }
+        }
+
+        function setError(message) {
+          if (statusEl) {
+            statusEl.className = "launcher-error";
+            statusEl.setAttribute("role", "alert");
+            statusEl.textContent = message;
+          }
+          if (launchBtn) {
+            launchBtn.disabled = false;
+            launchBtn.textContent = "Retry";
+          }
+          if (bootBtn) {
+            bootBtn.disabled = true;
+          }
+        }
+
+        function shouldAutostart() {
+          var search = window.location.search || "";
+          var params = new URLSearchParams(search.charAt(0) === "?" ? search.slice(1) : search);
+          return params.get("autostart") === "1";
+        }
+
+        async function fetchWithProgress(urls, onChunk) {
+          var list = Array.isArray(urls) ? urls : [urls];
+          var lastErr = null;
+          for (var i = 0; i < list.length; i++) {
+            try {
+              var res = await fetch(list[i], { mode: "cors" });
+              if (!res.ok) throw new Error("HTTP " + res.status + " for " + list[i]);
+              var total = Number(res.headers.get("content-length") || 0);
+              if (!res.body || !res.body.getReader) {
+                var buf = await res.arrayBuffer();
+                onChunk(buf.byteLength, buf.byteLength);
+                return buf;
+              }
+              var reader = res.body.getReader();
+              var chunks = [];
+              var loaded = 0;
+              while (true) {
+                var step = await reader.read();
+                if (step.done) break;
+                chunks.push(step.value);
+                loaded += step.value.byteLength;
+                onChunk(loaded, total || loaded);
+              }
+              var merged = new Uint8Array(loaded);
+              var offset = 0;
+              for (var c = 0; c < chunks.length; c++) {
+                merged.set(chunks[c], offset);
+                offset += chunks[c].byteLength;
+              }
+              return merged.buffer;
+            } catch (err) {
+              lastErr = err;
+            }
+          }
+          throw lastErr || new Error("Failed to fetch remote resource.");
+        }
+
+        function parseConfigTs(tsSource) {
+          var containerMatch = tsSource.match(/container:\s*['"]([^'"]+)['"]/);
+          var worldsMatch = tsSource.match(/worldsDB:\s*['"]([^'"]+)['"]/);
+          return {
+            container: containerMatch ? containerMatch[1] : "game_frame",
+            worldsDB: worldsMatch ? worldsMatch[1] : "worlds"
+          };
+        }
+
+        function patchUmd(jsText) {
+          var umd = "(function(root,module){if(typeof define==='function'&&define.amd){define(['exports'],function(exports){module(root,exports);});}else if(typeof exports==='object'&&exports!==null&&typeof exports.nodeName!=='string'){module(global,exports);}else{module(root,root);}}";
+          if (jsText.indexOf(umd) !== -1) {
+            return jsText.replace(umd, "(function(root,module){module(root,root);}");
+          }
+          return jsText;
+        }
+
+        function executeScriptFromBlob(blobUrl) {
+          return new Promise(function (resolve, reject) {
+            var old = document.getElementById("eagler-client-script");
+            if (old && old.parentNode) old.parentNode.removeChild(old);
+
+            var script = document.createElement("script");
+            script.id = "eagler-client-script";
+            script.type = "text/javascript";
+            script.src = blobUrl;
+            script.onload = function () {
+              window.eaglercraftXClientScriptElement = script;
+              resolve();
+            };
+            script.onerror = function () {
+              reject(new Error("Failed to execute pulled classes.js blob."));
+            };
+            document.body.appendChild(script);
+          });
+        }
+
+        async function launchGame(showBootMenu) {
+          if (started || !readyToLaunch) return;
+          started = true;
+          if (launchBtn) launchBtn.disabled = true;
+          if (bootBtn) bootBtn.disabled = true;
+
+          try {
+            window.eaglercraftXOpts = {
+              container: repoOpts.container,
+              worldsDB: repoOpts.worldsDB,
+              assetsURI: assetsBlobUrl
+            };
+            if (showBootMenu) {
+              window.eaglercraftXOpts.showBootMenuOnLaunch = true;
+            }
+            window.eaglercraftXClientScriptURL = classesBlobUrl;
+
+            setProgress(100, "Starting Minecraft 1.12.2...");
+            await executeScriptFromBlob(classesBlobUrl);
+
+            var entry = typeof window.main === "function" ? window.main : null;
+            if (!entry) {
+              throw new Error(runtimeError || "Eaglercraft entrypoint window.main was not initialized.");
+            }
+            var overlay = document.getElementById("launch_overlay");
+            if (overlay && overlay.parentNode) {
+              overlay.parentNode.removeChild(overlay);
+            }
+            focusGameSurface();
+            entry();
+            window.requestAnimationFrame(focusGameSurface);
+          } catch (err) {
+            started = false;
+            setError("Launch failed: " + (err && err.message ? err.message : String(err)));
+          }
+        }
+
+        async function pullAndPrepare() {
+          readyToLaunch = false;
+          started = false;
+          runtimeError = null;
+          if (launchBtn) {
+            launchBtn.disabled = true;
+            launchBtn.textContent = "Launch Now";
+          }
+          if (bootBtn) bootBtn.disabled = true;
+
+          try {
+            setProgress(2, "Pulling repository configuration...");
+
+            var [metaRes, cfgRes] = await Promise.all([
+              fetch(REPO_LINKS.metadata, { mode: "cors" }),
+              fetch(REPO_LINKS.configTs, { mode: "cors" })
+            ]);
+
+            if (metaRes.ok) {
+              var meta = await metaRes.json();
+              if (meta && meta.name) {
+                document.title = meta.name;
+                if (titleEl) titleEl.textContent = meta.name;
+              }
+            }
+            if (cfgRes.ok) {
+              repoOpts = parseConfigTs(await cfgRes.text());
+            }
+
+            Promise.allSettled([
+              fetch(REPO_LINKS.indexHtml, { mode: "cors" }),
+              fetch(REPO_LINKS.packageJson, { mode: "cors" }),
+              fetch(REPO_LINKS.tsconfig, { mode: "cors" }),
+              fetch(REPO_LINKS.viteConfig, { mode: "cors" }),
+              fetch(REPO_LINKS.gitignore, { mode: "cors" }),
+              fetch(REPO_LINKS.envExample, { mode: "cors" }),
+              fetch(REPO_LINKS.configTest, { mode: "cors" }),
+              fetch(REPO_LINKS.appTsx, { mode: "cors" }),
+              fetch(REPO_LINKS.indexCss, { mode: "cors" }),
+              fetch(REPO_LINKS.mainTsx, { mode: "cors" })
+            ]);
+
+            var engineLoaded = 0;
+            var engineTotal = 14318365;
+            var assetsLoaded = 0;
+            var assetsTotal = 12858395;
+
+            function updateDownloadBar() {
+              var totalLoaded = engineLoaded + assetsLoaded;
+              var totalBytes = engineTotal + assetsTotal;
+              var pct = 5 + (totalLoaded / totalBytes) * 90;
+              var mbDone = (totalLoaded / (1024 * 1024)).toFixed(1);
+              var mbAll = (totalBytes / (1024 * 1024)).toFixed(1);
+              setProgress(pct, "Pulling Minecraft 1.12.2 & assets (" + mbDone + " / " + mbAll + " MB)...");
+            }
+
+            var [classesBuf, assetsBuf] = await Promise.all([
+              fetchWithProgress(REPO_LINKS.classesJs, function (l, t) {
+                engineLoaded = l;
+                if (t > 0) engineTotal = t;
+                updateDownloadBar();
+              }),
+              fetchWithProgress(ASSETS_EPK_URLS, function (l, t) {
+                assetsLoaded = l;
+                if (t > 0) assetsTotal = t;
+                updateDownloadBar();
+              })
+            ]);
+
+            var classesText = new TextDecoder("utf-8").decode(classesBuf);
+            classesText = patchUmd(classesText);
+            if (classesBlobUrl) URL.revokeObjectURL(classesBlobUrl);
+            if (assetsBlobUrl) URL.revokeObjectURL(assetsBlobUrl);
+
+            classesBlobUrl = URL.createObjectURL(new Blob([classesText], { type: "application/javascript" }));
+            assetsBlobUrl = URL.createObjectURL(new Blob([assetsBuf], { type: "application/octet-stream" }));
+
+            readyToLaunch = true;
+            if (launchBtn) launchBtn.disabled = false;
+            if (bootBtn) bootBtn.disabled = false;
+
+            if (shouldAutostart()) {
+              launchGame(false);
+            } else {
+              setProgress(100, "Ready. Launching Minecraft 1.12.2...");
+              window.setTimeout(function () {
+                if (!started) launchGame(false);
+              }, 800);
+            }
+          } catch (err) {
+            setError("Failed to pull remote code: " + (err && err.message ? err.message : String(err)));
+          }
+        }
+
+        if (launchBtn) {
+          launchBtn.addEventListener("click", function () {
+            if (readyToLaunch) launchGame(false);
+            else pullAndPrepare();
+          });
+        }
+        if (bootBtn) {
+          bootBtn.addEventListener("click", function () {
+            if (readyToLaunch) launchGame(true);
+          });
+        }
+
+        window.addEventListener("load", pullAndPrepare);
+      })();
+    </script>
   </body>
 </html>
