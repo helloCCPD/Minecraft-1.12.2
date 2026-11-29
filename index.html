@@ -111,11 +111,164 @@
       }
       .btn-secondary:hover:not(:disabled) { background-color: #404040; }
       .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+      #docs_controls_bar {
+        position: fixed;
+        top: 6px;
+        right: 8px;
+        z-index: 9995;
+        display: none;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+        pointer-events: none;
+      }
+      #docs_controls_bar.visible {
+        display: flex;
+      }
+      .docs-bar-row {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        pointer-events: auto;
+        background: rgba(15, 15, 18, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 6px;
+        padding: 3px;
+        backdrop-filter: blur(6px);
+      }
+      .docs-btn {
+        appearance: none;
+        border: none;
+        background: rgba(255, 255, 255, 0.08);
+        color: #f5f5f5;
+        font-size: 11px;
+        font-weight: 500;
+        line-height: 1;
+        padding: 5px 8px;
+        border-radius: 4px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .docs-btn:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+      .docs-btn.active {
+        background: rgba(34, 197, 94, 0.35);
+        color: #dcfce7;
+      }
+      .docs-tray {
+        display: none;
+        align-items: center;
+        gap: 4px;
+      }
+      #docs_controls_bar.open .docs-tray {
+        display: flex;
+      }
+      #docs_hint_toast {
+        position: fixed;
+        bottom: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9996;
+        background: rgba(15, 15, 18, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: #f5f5f5;
+        font-size: 12px;
+        padding: 6px 12px;
+        border-radius: 6px;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 160ms ease;
+      }
+      #docs_hint_toast.show {
+        opacity: 1;
+      }
+      #eagler_file_modal {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.72);
+        padding: 1rem;
+      }
+      #eagler_file_modal.open {
+        display: flex;
+      }
+      .file-modal-card {
+        width: 100%;
+        max-width: 24rem;
+        background: #18181b;
+        border: 1px solid #3f3f46;
+        border-radius: 8px;
+        padding: 1.25rem;
+        text-align: center;
+        color: #f4f4f5;
+        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+      }
+      .file-modal-title {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 600;
+      }
+      .file-modal-desc {
+        margin: 0.4rem 0 1rem;
+        font-size: 0.8125rem;
+        color: #a1a1aa;
+      }
+      .file-dropzone {
+        border: 1.5px dashed #52525b;
+        border-radius: 6px;
+        padding: 1rem;
+        background: #09090b;
+        margin-bottom: 1rem;
+        font-size: 0.8125rem;
+        color: #d4d4d8;
+      }
+      .file-dropzone.dragover {
+        border-color: #22c55e;
+        background: rgba(34, 197, 94, 0.1);
+      }
+      .file-modal-actions {
+        display: flex;
+        justify-content: center;
+        gap: 0.625rem;
+      }
+      #game_frame.docs-viewport-max {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        z-index: 9990 !important;
+      }
     </style>
   </head>
   <body>
     <main>
       <div id="game_frame" data-testid="game-frame"></div>
+      <div id="docs_controls_bar" aria-label="Game Controls">
+        <div class="docs-bar-row">
+          <div class="docs-tray">
+            <button id="docs_pause_btn" type="button" class="docs-btn" title="Pause / Back without exiting Google Docs (Hotkey: ` or F9)">Pause (`)</button>
+            <button id="docs_lock_btn" type="button" class="docs-btn" title="Lock Mouse / Virtual Camera Look (Hotkey: F8)">Lock Mouse</button>
+            <button id="docs_fs_btn" type="button" class="docs-btn" title="Fullscreen or Maximize View (Hotkey: F10 / F11)">Fullscreen</button>
+          </div>
+          <button id="docs_toggle_btn" type="button" class="docs-btn" aria-expanded="false">Controls</button>
+        </div>
+      </div>
+      <div id="docs_hint_toast" role="status" aria-live="polite"></div>
+      <div id="eagler_file_modal" role="dialog" aria-modal="true" aria-labelledby="eagler_file_title">
+        <div class="file-modal-card">
+          <h2 id="eagler_file_title" class="file-modal-title">Select File</h2>
+          <p id="eagler_file_desc" class="file-modal-desc">Choose a skin (.png) or file from your device, or drag and drop it below.</p>
+          <div id="eagler_file_dropzone" class="file-dropzone">Drop file here</div>
+          <div class="file-modal-actions">
+            <button id="eagler_file_browse_btn" type="button" class="btn-primary" style="position:relative;overflow:hidden;">Choose File</button>
+            <button id="eagler_file_cancel_btn" type="button" class="btn-secondary">Cancel</button>
+          </div>
+        </div>
+      </div>
       <section id="launch_overlay" aria-label="Eaglercraft 1.12.2 Launcher">
         <div class="launcher-card">
           <div>
@@ -190,7 +343,38 @@
           }
         });
 
+        var controlsBarEl = document.getElementById("docs_controls_bar");
+        var controlsToggleBtn = document.getElementById("docs_toggle_btn");
+        var docsPauseBtn = document.getElementById("docs_pause_btn");
+        var docsLockBtn = document.getElementById("docs_lock_btn");
+        var docsFsBtn = document.getElementById("docs_fs_btn");
+        var hintToastEl = document.getElementById("docs_hint_toast");
+        var fileModalEl = document.getElementById("eagler_file_modal");
+        var fileDropzoneEl = document.getElementById("eagler_file_dropzone");
+        var fileDescEl = document.getElementById("eagler_file_desc");
+        var fileBrowseBtn = document.getElementById("eagler_file_browse_btn");
+        var fileCancelBtn = document.getElementById("eagler_file_cancel_btn");
+        var hintTimer = 0;
+
+        function showHint(text) {
+          if (!hintToastEl) return;
+          hintToastEl.textContent = text;
+          hintToastEl.classList.add("show");
+          if (hintTimer) window.clearTimeout(hintTimer);
+          hintTimer = window.setTimeout(function () {
+            hintToastEl.classList.remove("show");
+          }, 2600);
+        }
+
+        function isUiOverlayTarget(node) {
+          if (!node || typeof node !== "object") return false;
+          if (controlsBarEl && controlsBarEl.contains(node)) return true;
+          if (fileModalEl && fileModalEl.contains(node)) return true;
+          return false;
+        }
+
         function focusGameSurface() {
+          if (fileModalEl && fileModalEl.classList.contains("open")) return;
           try {
             if (typeof window.focus === "function") {
               window.focus();
@@ -227,12 +411,247 @@
           obs.observe(gameFrame, { childList: true, subtree: true });
         })();
 
-        (function installPointerLockGuard() {
-          var proto = typeof Element !== "undefined" ? Element.prototype : null;
-          if (!proto) return;
+        (function installKeyboardApiGuards() {
+          if (typeof navigator === "undefined" || !navigator.keyboard) return;
+          var kb = navigator.keyboard;
+          if (typeof kb.getLayoutMap === "function") {
+            var origGetLayoutMap = kb.getLayoutMap.bind(kb);
+            kb.getLayoutMap = function () {
+              try {
+                var p = origGetLayoutMap();
+                if (p && typeof p.catch === "function") {
+                  return p.catch(function () { return new Map(); });
+                }
+                return p;
+              } catch (_) {
+                return Promise.resolve(new Map());
+              }
+            };
+          }
+          if (typeof kb.lock === "function") {
+            var origKbLock = kb.lock.bind(kb);
+            kb.lock = function () {
+              try {
+                var p = origKbLock.apply(kb, arguments);
+                if (p && typeof p.catch === "function") {
+                  return p.catch(function () {});
+                }
+                return p;
+              } catch (_) {
+                return Promise.resolve();
+              }
+            };
+          }
+          if (typeof kb.unlock === "function") {
+            var origKbUnlock = kb.unlock.bind(kb);
+            kb.unlock = function () {
+              try {
+                return origKbUnlock.apply(kb, arguments);
+              } catch (_) {
+                return undefined;
+              }
+            };
+          }
+        })();
 
+        (function installFileChooserFix() {
+          if (typeof HTMLInputElement === "undefined") return;
+          var proto = HTMLInputElement.prototype;
+          var origInputClick = proto.click;
+          var activeFileInput = null;
+          var blurObserved = false;
+
+          window.addEventListener("blur", function () {
+            blurObserved = true;
+          }, true);
+
+          var origParent = null;
+          var origStyle = "";
+
+          function restoreInputEl() {
+            if (!activeFileInput) return;
+            try {
+              activeFileInput.setAttribute("style", origStyle);
+              if (origParent && activeFileInput.parentNode !== origParent) {
+                origParent.appendChild(activeFileInput);
+              }
+            } catch (_) {}
+            origParent = null;
+            origStyle = "";
+          }
+
+          function closeFileModal(restoreFocus) {
+            restoreInputEl();
+            if (fileModalEl) fileModalEl.classList.remove("open");
+            if (fileDropzoneEl) fileDropzoneEl.classList.remove("dragover");
+            activeFileInput = null;
+            if (restoreFocus) {
+              window.setTimeout(focusGameSurface, 20);
+            }
+          }
+
+          function openFileModalFor(inputEl) {
+            restoreInputEl();
+            activeFileInput = inputEl;
+            origParent = inputEl.parentNode;
+            origStyle = inputEl.getAttribute("style") || "";
+            if (fileDescEl) {
+              var acc = inputEl.accept ? " (" + inputEl.accept + ")" : "";
+              fileDescEl.textContent = "Pick a file" + acc + " from your device or drop it below.";
+            }
+            if (fileBrowseBtn) {
+              inputEl.style.position = "absolute";
+              inputEl.style.inset = "0";
+              inputEl.style.width = "100%";
+              inputEl.style.height = "100%";
+              inputEl.style.opacity = "0.001";
+              inputEl.style.cursor = "pointer";
+              inputEl.style.zIndex = "2";
+              fileBrowseBtn.appendChild(inputEl);
+            }
+            if (fileModalEl) fileModalEl.classList.add("open");
+          }
+
+          if (fileBrowseBtn) {
+            fileBrowseBtn.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              if (!activeFileInput) {
+                closeFileModal(true);
+                return;
+              }
+              if (ev.target === activeFileInput) return;
+              var target = activeFileInput;
+              target._eaglerDirectClick = true;
+              try {
+                origInputClick.call(target);
+              } catch (_) {}
+              window.setTimeout(function () {
+                target._eaglerDirectClick = false;
+              }, 0);
+            });
+          }
+
+          if (fileCancelBtn) {
+            fileCancelBtn.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              closeFileModal(true);
+            });
+          }
+
+          if (fileDropzoneEl) {
+            fileDropzoneEl.addEventListener("dragover", function (ev) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              fileDropzoneEl.classList.add("dragover");
+            });
+            fileDropzoneEl.addEventListener("dragleave", function (ev) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              fileDropzoneEl.classList.remove("dragover");
+            });
+            fileDropzoneEl.addEventListener("drop", function (ev) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              fileDropzoneEl.classList.remove("dragover");
+              if (!activeFileInput || !ev.dataTransfer || !ev.dataTransfer.files || !ev.dataTransfer.files.length) return;
+              try {
+                var dt = new DataTransfer();
+                for (var i = 0; i < ev.dataTransfer.files.length; i++) {
+                  dt.items.add(ev.dataTransfer.files[i]);
+                }
+                activeFileInput.files = dt.files;
+                activeFileInput.dispatchEvent(new Event("change", { bubbles: true }));
+                closeFileModal(true);
+              } catch (_) {
+                showHint("Please click Choose File to select the file.");
+              }
+            });
+          }
+
+          proto.click = function () {
+            if (this.type !== "file" || this._eaglerDirectClick) {
+              return origInputClick.apply(this, arguments);
+            }
+            var inputEl = this;
+            blurObserved = false;
+            var changed = false;
+
+            function onPicked() {
+              changed = true;
+              inputEl.removeEventListener("change", onPicked);
+              if (activeFileInput === inputEl) {
+                closeFileModal(true);
+              }
+            }
+            inputEl.addEventListener("change", onPicked);
+
+            try {
+              origInputClick.apply(inputEl, arguments);
+            } catch (_) {}
+
+            window.setTimeout(function () {
+              if (!changed && !blurObserved && document.hasFocus()) {
+                openFileModalFor(inputEl);
+              }
+            }, 220);
+          };
+        })();
+
+        var docsCompat = (function installGoogleDocsCompat() {
+          var docProto = typeof Document !== "undefined" ? Document.prototype : null;
+          var elProto = typeof Element !== "undefined" ? Element.prototype : null;
           var pendingLockEl = null;
           var inUserGesture = false;
+          var virtualLockActive = false;
+          var virtualLockEl = null;
+          var virtualLockPreferred = false;
+          var lockAttemptTimer = 0;
+          var viewportMaxActive = false;
+          var lastMouseClientX = null;
+          var lastMouseClientY = null;
+          var edgeMouseX = null;
+          var edgeMouseY = null;
+          var heldArrows = { ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false };
+          var panRafId = 0;
+
+          var realPtrLockDesc =
+            (docProto && Object.getOwnPropertyDescriptor(docProto, "pointerLockElement")) ||
+            Object.getOwnPropertyDescriptor(document, "pointerLockElement");
+
+          function getRealPointerLockElement() {
+            if (realPtrLockDesc && typeof realPtrLockDesc.get === "function") {
+              try {
+                return realPtrLockDesc.get.call(document);
+              } catch (_) {}
+            }
+            return null;
+          }
+
+          if (realPtrLockDesc && realPtrLockDesc.configurable !== false && typeof realPtrLockDesc.get === "function") {
+            try {
+              Object.defineProperty(document, "pointerLockElement", {
+                configurable: true,
+                get: function () {
+                  var realEl = getRealPointerLockElement();
+                  if (realEl) return realEl;
+                  return virtualLockActive && virtualLockEl && virtualLockEl.isConnected ? virtualLockEl : null;
+                }
+              });
+            } catch (_) {}
+          }
+
+          function syncButtonStates() {
+            var isLocked = Boolean(getRealPointerLockElement() || virtualLockActive);
+            if (docsLockBtn) {
+              docsLockBtn.classList.toggle("active", isLocked);
+              docsLockBtn.textContent = virtualLockActive ? "Mouse Look: ON" : isLocked ? "Mouse Locked" : "Lock Mouse";
+            }
+            var isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement || viewportMaxActive);
+            if (docsFsBtn) {
+              docsFsBtn.classList.toggle("active", isFs);
+              docsFsBtn.textContent = isFs ? "Exit Full" : "Fullscreen";
+            }
+          }
 
           function hasUserActivation() {
             if (inUserGesture) return true;
@@ -242,48 +661,345 @@
             return false;
           }
 
-          var origExit = typeof Document !== "undefined" && Document.prototype && Document.prototype.exitPointerLock;
-          if (typeof origExit === "function") {
-            Document.prototype.exitPointerLock = function () {
+          function dispatchLookDelta(dx, dy) {
+            if (!virtualLockEl || !virtualLockEl.isConnected || (!dx && !dy)) return;
+            try {
+              var mv = new MouseEvent("mousemove", {
+                bubbles: true,
+                cancelable: true,
+                movementX: dx,
+                movementY: dy,
+                clientX: lastMouseClientX != null ? lastMouseClientX : Math.round(window.innerWidth / 2),
+                clientY: lastMouseClientY != null ? lastMouseClientY : Math.round(window.innerHeight / 2)
+              });
+              if (mv.movementX !== dx) {
+                Object.defineProperty(mv, "movementX", { value: dx });
+              }
+              if (mv.movementY !== dy) {
+                Object.defineProperty(mv, "movementY", { value: dy });
+              }
+              mv._eaglerSyntheticMove = true;
+              virtualLockEl.dispatchEvent(mv);
+            } catch (_) {}
+          }
+
+          function panTick() {
+            panRafId = 0;
+            if (!virtualLockActive || !virtualLockEl || !virtualLockEl.isConnected) return;
+            var dx = 0;
+            var dy = 0;
+            if (heldArrows.ArrowLeft) dx -= 11;
+            if (heldArrows.ArrowRight) dx += 11;
+            if (heldArrows.ArrowUp) dy -= 8;
+            if (heldArrows.ArrowDown) dy += 8;
+
+            if (edgeMouseX !== null && edgeMouseY !== null) {
+              var rect = virtualLockEl.getBoundingClientRect();
+              var margin = 16;
+              if (edgeMouseX <= rect.left + margin) dx -= 9;
+              else if (edgeMouseX >= rect.right - margin) dx += 9;
+              if (edgeMouseY <= rect.top + margin) dy -= 6;
+              else if (edgeMouseY >= rect.bottom - margin) dy += 6;
+            }
+
+            if (dx || dy) {
+              dispatchLookDelta(dx, dy);
+              panRafId = window.requestAnimationFrame(panTick);
+            }
+          }
+
+          function ensurePanLoop() {
+            if (!panRafId && virtualLockActive) {
+              panRafId = window.requestAnimationFrame(panTick);
+            }
+          }
+
+          function enableVirtualLock(target, notify) {
+            if (!target || !target.isConnected) return;
+            if (getRealPointerLockElement()) return;
+            var wasActive = virtualLockActive;
+            virtualLockActive = true;
+            virtualLockEl = target;
+            virtualLockPreferred = true;
+            pendingLockEl = null;
+            target.style.cursor = "none";
+            if (!wasActive) {
+              document.dispatchEvent(new Event("pointerlockchange"));
+              if (notify) {
+                showHint("Mouse Look active (arrows also turn camera; press ` or F9 for Pause)");
+              }
+            }
+            syncButtonStates();
+            focusGameSurface();
+          }
+
+          function disableVirtualLock() {
+            if (!virtualLockActive) return;
+            virtualLockActive = false;
+            edgeMouseX = null;
+            edgeMouseY = null;
+            heldArrows.ArrowLeft = false;
+            heldArrows.ArrowRight = false;
+            heldArrows.ArrowUp = false;
+            heldArrows.ArrowDown = false;
+            if (virtualLockEl) {
+              virtualLockEl.style.cursor = "";
+            }
+            virtualLockEl = null;
+            document.dispatchEvent(new Event("pointerlockchange"));
+            syncButtonStates();
+          }
+
+          var origExitPtr = docProto && docProto.exitPointerLock;
+          if (typeof origExitPtr === "function") {
+            docProto.exitPointerLock = function () {
               pendingLockEl = null;
+              if (lockAttemptTimer) {
+                window.clearTimeout(lockAttemptTimer);
+                lockAttemptTimer = 0;
+              }
+              disableVirtualLock();
               try {
-                return origExit.apply(this, arguments);
+                return origExitPtr.apply(this, arguments);
               } catch (_) {
                 return undefined;
               }
             };
           }
 
-          ["requestPointerLock", "webkitRequestPointerLock", "mozRequestPointerLock"].forEach(function (methodName) {
-            var orig = proto[methodName];
-            if (typeof orig !== "function") return;
+          if (elProto) {
+            ["requestPointerLock", "webkitRequestPointerLock", "mozRequestPointerLock"].forEach(function (methodName) {
+              var orig = elProto[methodName];
+              if (typeof orig !== "function") return;
 
-            proto[methodName] = function () {
-              var target = this;
-              var args = arguments;
+              elProto[methodName] = function () {
+                var target = this;
+                var args = arguments;
 
-              if (!hasUserActivation()) {
-                pendingLockEl = target;
-                return Promise.resolve();
-              }
-
-              pendingLockEl = null;
-              try {
-                var result = orig.apply(target, args);
-                if (result && typeof result.catch === "function") {
-                  return result.catch(function () {
-                    pendingLockEl = target;
-                  });
+                if (virtualLockPreferred) {
+                  enableVirtualLock(target, false);
+                  return Promise.resolve();
                 }
-                return result;
-              } catch (_) {
-                pendingLockEl = target;
-                return Promise.resolve();
-              }
-            };
+
+                if (!hasUserActivation()) {
+                  pendingLockEl = target;
+                  return Promise.resolve();
+                }
+
+                pendingLockEl = null;
+                if (lockAttemptTimer) window.clearTimeout(lockAttemptTimer);
+                lockAttemptTimer = window.setTimeout(function () {
+                  lockAttemptTimer = 0;
+                  if (!getRealPointerLockElement() && target.isConnected) {
+                    enableVirtualLock(target, true);
+                  }
+                }, 150);
+
+                try {
+                  var result = orig.apply(target, args);
+                  if (result && typeof result.catch === "function") {
+                    return result.catch(function () {
+                      if (lockAttemptTimer) {
+                        window.clearTimeout(lockAttemptTimer);
+                        lockAttemptTimer = 0;
+                      }
+                      enableVirtualLock(target, true);
+                    });
+                  }
+                  return result;
+                } catch (_) {
+                  if (lockAttemptTimer) {
+                    window.clearTimeout(lockAttemptTimer);
+                    lockAttemptTimer = 0;
+                  }
+                  enableVirtualLock(target, true);
+                  return Promise.resolve();
+                }
+              };
+            });
+          }
+
+          document.addEventListener("pointerlockerror", function () {
+            if (lockAttemptTimer) {
+              window.clearTimeout(lockAttemptTimer);
+              lockAttemptTimer = 0;
+            }
+            var gameFrame = document.getElementById("game_frame");
+            var canvas = gameFrame ? gameFrame.querySelector("canvas") : null;
+            if (canvas) enableVirtualLock(canvas, true);
           });
 
+          document.addEventListener("pointerlockchange", function () {
+            if (lockAttemptTimer) {
+              window.clearTimeout(lockAttemptTimer);
+              lockAttemptTimer = 0;
+            }
+            if (getRealPointerLockElement()) {
+              focusGameSurface();
+            }
+            syncButtonStates();
+          });
+
+          document.addEventListener("mousemove", function (ev) {
+            if (ev._eaglerSyntheticMove) return;
+            if (!virtualLockActive || getRealPointerLockElement()) {
+              lastMouseClientX = ev.clientX;
+              lastMouseClientY = ev.clientY;
+              return;
+            }
+            if (lastMouseClientX !== null && lastMouseClientY !== null && ev.movementX === 0 && ev.movementY === 0) {
+              var dx = ev.clientX - lastMouseClientX;
+              var dy = ev.clientY - lastMouseClientY;
+              if (dx !== 0 || dy !== 0) {
+                try {
+                  Object.defineProperty(ev, "movementX", { value: dx });
+                  Object.defineProperty(ev, "movementY", { value: dy });
+                } catch (_) {}
+              }
+            }
+            lastMouseClientX = ev.clientX;
+            lastMouseClientY = ev.clientY;
+            edgeMouseX = ev.clientX;
+            edgeMouseY = ev.clientY;
+            if (virtualLockEl) {
+              var rect = virtualLockEl.getBoundingClientRect();
+              if (
+                ev.clientX <= rect.left + 16 ||
+                ev.clientX >= rect.right - 16 ||
+                ev.clientY <= rect.top + 16 ||
+                ev.clientY >= rect.bottom - 16
+              ) {
+                ensurePanLoop();
+              }
+            }
+          }, true);
+
+          function setViewportMax(on) {
+            var gameFrame = document.getElementById("game_frame");
+            viewportMaxActive = Boolean(on);
+            if (gameFrame) {
+              gameFrame.classList.toggle("docs-viewport-max", viewportMaxActive);
+            }
+            window.dispatchEvent(new Event("resize"));
+            syncButtonStates();
+          }
+
+          if (elProto) {
+            ["requestFullscreen", "webkitRequestFullscreen", "mozRequestFullScreen"].forEach(function (fsMethod) {
+              var origFs = elProto[fsMethod];
+              if (typeof origFs !== "function") return;
+              elProto[fsMethod] = function () {
+                var target = this;
+                if (document.fullscreenEnabled === false) {
+                  setViewportMax(true);
+                  showHint("Iframe blocked OS fullscreen — maximized to full view");
+                  return Promise.resolve();
+                }
+                try {
+                  var res = origFs.apply(target, arguments);
+                  if (res && typeof res.catch === "function") {
+                    return res.catch(function () {
+                      setViewportMax(true);
+                      showHint("Iframe blocked OS fullscreen — maximized to full view");
+                    });
+                  }
+                  return res;
+                } catch (_) {
+                  setViewportMax(true);
+                  showHint("Iframe blocked OS fullscreen — maximized to full view");
+                  return Promise.resolve();
+                }
+              };
+            });
+          }
+
+          document.addEventListener("fullscreenchange", syncButtonStates);
+          document.addEventListener("webkitfullscreenchange", syncButtonStates);
+
+          function toggleSmartFullscreen() {
+            var realFsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            if (realFsEl) {
+              try {
+                if (document.exitFullscreen) document.exitFullscreen();
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+              } catch (_) {}
+              setViewportMax(false);
+              return;
+            }
+            if (viewportMaxActive) {
+              setViewportMax(false);
+              return;
+            }
+            var host = document.documentElement || document.getElementById("game_frame");
+            if (host && typeof host.requestFullscreen === "function" && document.fullscreenEnabled !== false) {
+              try {
+                var p = host.requestFullscreen();
+                if (p && typeof p.catch === "function") {
+                  p.catch(function () {
+                    setViewportMax(true);
+                    showHint("Iframe blocked OS fullscreen — maximized to full view");
+                  });
+                }
+              } catch (_) {
+                setViewportMax(true);
+                showHint("Iframe blocked OS fullscreen — maximized to full view");
+              }
+            } else {
+              setViewportMax(true);
+              showHint("Iframe blocked OS fullscreen — maximized to full view");
+            }
+          }
+
+          function triggerSafeEscape() {
+            if (getRealPointerLockElement()) {
+              try { document.exitPointerLock(); } catch (_) {}
+            }
+            disableVirtualLock();
+            focusGameSurface();
+            try {
+              var downEvt = new KeyboardEvent("keydown", {
+                key: "Escape",
+                code: "Escape",
+                keyCode: 27,
+                which: 27,
+                bubbles: true,
+                cancelable: true
+              });
+              downEvt._eaglerSyntheticEsc = true;
+              window.dispatchEvent(downEvt);
+              window.setTimeout(function () {
+                var upEvt = new KeyboardEvent("keyup", {
+                  key: "Escape",
+                  code: "Escape",
+                  keyCode: 27,
+                  which: 27,
+                  bubbles: true,
+                  cancelable: true
+                });
+                upEvt._eaglerSyntheticEsc = true;
+                window.dispatchEvent(upEvt);
+              }, 35);
+            } catch (_) {}
+          }
+
+          function toggleMouseLook() {
+            var gameFrame = document.getElementById("game_frame");
+            var canvas = gameFrame ? gameFrame.querySelector("canvas") : null;
+            if (!canvas) return;
+            if (getRealPointerLockElement() || virtualLockActive) {
+              try { document.exitPointerLock(); } catch (_) {}
+              disableVirtualLock();
+              focusGameSurface();
+            } else {
+              focusGameSurface();
+              var res = canvas.requestPointerLock();
+              if (res && typeof res.catch === "function") res.catch(function () {});
+            }
+          }
+
           function onPointerGesture(ev) {
+            if (isUiOverlayTarget(ev.target)) return;
+
             inUserGesture = true;
             window.setTimeout(function () {
               inUserGesture = false;
@@ -295,7 +1011,7 @@
               focusGameSurface();
             }
 
-            if (pendingLockEl && pendingLockEl.isConnected && document.pointerLockElement !== pendingLockEl) {
+            if (pendingLockEl && pendingLockEl.isConnected && !getRealPointerLockElement() && !virtualLockActive) {
               var target = pendingLockEl;
               pendingLockEl = null;
               if (!gameFrame || gameFrame.contains(ev.target)) {
@@ -313,11 +1029,99 @@
             document.addEventListener(evtName, onPointerGesture, true);
           });
 
-          document.addEventListener("pointerlockchange", function () {
-            if (document.pointerLockElement) {
-              focusGameSurface();
+          window.addEventListener("keydown", function (ev) {
+            if (ev._eaglerSyntheticEsc) return;
+            if (fileModalEl && fileModalEl.classList.contains("open")) {
+              ev.stopImmediatePropagation();
+              if (ev.key === "Escape") {
+                ev.preventDefault();
+                fileCancelBtn && fileCancelBtn.click();
+              }
+              return;
             }
-          });
+            if (ev.code === "Backquote" || ev.code === "F9") {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+              if (!ev.repeat) triggerSafeEscape();
+              return;
+            }
+            if (ev.code === "F8") {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+              if (!ev.repeat) toggleMouseLook();
+              return;
+            }
+            if (ev.code === "F10") {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+              if (!ev.repeat) toggleSmartFullscreen();
+              return;
+            }
+            if (virtualLockActive && Object.prototype.hasOwnProperty.call(heldArrows, ev.code)) {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+              heldArrows[ev.code] = true;
+              ensurePanLoop();
+            }
+          }, true);
+
+          window.addEventListener("keyup", function (ev) {
+            if (ev._eaglerSyntheticEsc) return;
+            if (ev.code === "Backquote" || ev.code === "F9" || ev.code === "F8" || ev.code === "F10") {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+              return;
+            }
+            if (Object.prototype.hasOwnProperty.call(heldArrows, ev.code)) {
+              heldArrows[ev.code] = false;
+            }
+          }, true);
+
+          if (controlsToggleBtn && controlsBarEl) {
+            controlsToggleBtn.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              var isOpen = controlsBarEl.classList.toggle("open");
+              controlsToggleBtn.setAttribute("aria-expanded", String(isOpen));
+              controlsToggleBtn.blur();
+              focusGameSurface();
+            });
+          }
+          if (docsPauseBtn) {
+            docsPauseBtn.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              docsPauseBtn.blur();
+              triggerSafeEscape();
+            });
+          }
+          if (docsLockBtn) {
+            docsLockBtn.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              docsLockBtn.blur();
+              toggleMouseLook();
+            });
+          }
+          if (docsFsBtn) {
+            docsFsBtn.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              docsFsBtn.blur();
+              toggleSmartFullscreen();
+              window.setTimeout(focusGameSurface, 50);
+            });
+          }
+          if (controlsBarEl) {
+            ["pointerdown", "mousedown", "mouseup"].forEach(function (evtName) {
+              controlsBarEl.addEventListener(evtName, function (ev) {
+                ev.stopPropagation();
+              });
+            });
+          }
+
+          return {
+            showControls: function () {
+              if (controlsBarEl) controlsBarEl.classList.add("visible");
+              syncButtonStates();
+            }
+          };
         })();
 
         function setProgress(percent, message) {
@@ -458,6 +1262,9 @@
             var overlay = document.getElementById("launch_overlay");
             if (overlay && overlay.parentNode) {
               overlay.parentNode.removeChild(overlay);
+            }
+            if (docsCompat && typeof docsCompat.showControls === "function") {
+              docsCompat.showControls();
             }
             focusGameSurface();
             entry();
