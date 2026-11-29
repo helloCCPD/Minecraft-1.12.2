@@ -1,0 +1,6 @@
+{
+  "name": "Eaglercraft 1.12.2",
+  "description": "Full Minecraft 1.12.2 port from Eaglercraft-Fan/E-Craft running in a single self-contained HTML file.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
